@@ -1,0 +1,7 @@
+# Deployment checklist
+1. Push this clean folder to a private GitHub repository. Do not commit credentials or SQLite data.
+2. On a persistent WSGI host (e.g. PythonAnywhere), choose Python 3.13 if available, clone the repository and create a virtualenv. Install requirements.txt. Verify the host supports the exact pinned packages; do not silently downgrade scikit-learn for the saved model.
+3. Configure environment variables in the host's private WSGI configuration before importing Django: DJANGO_DEBUG=0, DJANGO_SECRET_KEY=<unique random key>, DJANGO_ALLOWED_HOSTS=<your hostname>, DJANGO_CSRF_ORIGINS=https://<your hostname>. Enable DJANGO_TRUST_PROXY=1 only if the host documents a trusted proxy that sets X-Forwarded-Proto. Set the same variables for management commands. Generate a secret with Django get_random_secret_key; never commit it.
+4. Run python manage.py migrate, python manage.py createsuperuser, python manage.py collectstatic --noinput, python manage.py check --deploy and python manage.py test. Review warnings before going live.
+5. Configure WSGI application eduguard.wsgi.application, project directory on sys.path, virtualenv, and /static/ mapping to project/staticfiles. Enable HTTPS. Keep SQLite on persistent private storage. Reload the web app.
+6. Verify HTTPS, home, staff login, prediction, dashboard, admin and anonymous access denial. Back up the database privately. Do not publish staff credentials.
