@@ -14,7 +14,7 @@ class PredictionTests(TestCase):
     def test_prediction_and_dashboard(self):
         self.client.force_login(self.user)
         self.assertEqual(self.client.get('/predict/').status_code, 200)
-        response = self.client.post('/predict/', self.data)
+        response = self.client.post('/predict/', self.data, follow=True)
         self.assertEqual(response.status_code, 200)
         record = Prediction.objects.get()
         self.assertEqual(record.risk, 'High')
@@ -25,3 +25,23 @@ class PredictionTests(TestCase):
         self.data['age'] = 'bad'
         self.assertEqual(self.client.post('/predict/', self.data).status_code, 400)
         self.assertEqual(Prediction.objects.count(), 0)
+
+    def test_signin(self):
+        self.assertContains(self.client.get("/admin/login/"), "Staff sign in")
+        response = self.client.post("/admin/login/", dict(username="tester", password="test-only-password", next="/predict/"))
+        self.assertRedirects(response, "/predict/")
+
+    def test_refresh_and_privacy(self):
+        self.client.force_login(self.user)
+        response = self.client.post("/predict/", self.data)
+        for _ in range(2):
+            self.assertContains(self.client.get(response.url), "Demo")
+        self.assertEqual(Prediction.objects.count(), 1)
+        self.client.logout()
+        self.assertEqual(self.client.get(response.url).status_code, 302)
+
+    def test_invalid_ranges(self):
+        self.client.force_login(self.user)
+        for invalid in (dict(approved=7), dict(grade="nan"), dict(fees=3), dict(age=0)):
+            self.assertContains(self.client.post("/predict/", self.data | invalid), "Demo", status_code=400)
+        self.assertFalse(Prediction.objects.exists())

@@ -1,3 +1,11 @@
+from django.shortcuts import redirect, get_object_or_404
+from django.core.paginator import Paginator
+from django.contrib import admin
+from .forms import Assessment
+
+admin.site.login_template = "signin.html"
+admin.site.site_header = "EduGuard AI"
+
 from django.shortcuts import render
 from django.contrib.admin.views.decorators import staff_member_required
 from django.conf import settings
@@ -28,35 +36,13 @@ def home(request):
 
 @staff_member_required
 def predict(request):
-    if request.method == "POST":
-
-        try:
-            name = request.POST["student_name"].strip()
-            admission = float(request.POST["admission"])
-            age = int(request.POST["age"])
-            fees = int(request.POST["fees"])
-            scholarship = int(request.POST["scholarship"])
-            debtor = int(request.POST["debtor"])
-            enrolled = int(request.POST["enrolled"])
-            approved = int(request.POST["approved"])
-            grade = float(request.POST["grade"])
-    
-        except (KeyError, ValueError, OverflowError):
-            return render(request, "predict.html", {"error": "Please enter valid student information."}, status=400)
-
-        if not (
-            0 < len(name) <= 100
-            and 0 <= admission <= 200
-            and 0 < age <= 100
-            and fees in [0, 1]
-            and scholarship in [0, 1]
-            and debtor in [0, 1]
-            and 0 <= approved <= enrolled
-            and 0 <= grade <= 20
-        ):
-            return render(request, "predict.html", {
-                "error": "Please enter valid student information."
-            })
+    form = Assessment(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        values = form.cleaned_data
+        name = values["student_name"]
+        admission, age, fees, scholarship, debtor, enrolled, approved, grade = (
+            values[key] for key in ("admission", "age", "fees", "scholarship", "debtor", "enrolled", "approved", "grade")
+        )
 
         data = pd.DataFrame([[
             admission,
@@ -104,21 +90,21 @@ def predict(request):
 
         recommendation = " ".join(suggestions)
 
-        Prediction.objects.create(
+        record = Prediction.objects.create(
             student_name=name,
             probability=probability,
             risk=risk,
             recommendation=recommendation
         )
 
-        return render(request, "result.html", {
-            "name": name,
-            "probability": probability,
-            "risk": risk,
-            "recommendation": recommendation
-        })
+        return redirect("result", pk=record.pk)
 
-    return render(request, "predict.html")
+    return render(request, "predict.html", {"form": form}, status=400 if form.is_bound else 200)
+
+
+@staff_member_required
+def result(request, pk):
+    return render(request, "result.html", {"r": get_object_or_404(Prediction, pk=pk)})
 
 
 @staff_member_required
@@ -126,7 +112,7 @@ def dashboard(request):
     records = Prediction.objects.all().order_by("-created_at")
 
     context = {
-        "records": records,
+        "records": Paginator(records, 20).get_page(request.GET.get("page")),
         "total": records.count(),
         "high": records.filter(risk="High").count(),
         "medium": records.filter(risk="Medium").count(),

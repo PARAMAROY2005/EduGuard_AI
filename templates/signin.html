@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="split"><aside class="welcome"><small>STAFF PORTAL</small><h1>Welcome back</h1><p>Review first-semester results and plan student support.</p>{% include 'student.html' %}</aside>
+<form method="post" class="pad">{% csrf_token %}<h2>Staff sign in</h2><p>Use your EduGuard staff account.</p>
+{% if form.errors %}<div role="alert">Sign-in failed. Check your username, password and staff access.</div>{% endif %}
+<label for="id_username">Username</label>{{ form.username }}
+<label for="id_password">Password</label>{{ form.password }}
+<label><input type="checkbox" onchange="document.getElementById('id_password').type=this.checked?'text':'password'"> Show password</label>
+<input type="hidden" name="next" value="{{ next }}"><button>Sign in →</button><p>Need access? Contact your administrator.</p></form></section>
+{% endblock %}

@@ -1,42 +1,60 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduGuard AI</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-</head>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EduGuard AI · {{ request.resolver_match.url_name|title }}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6fa;color:#132e49;font:16px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+header{background:white;border-bottom:1px solid #dbe4ed}nav,main,footer{width:min(1100px,92%);margin:auto}
+nav,nav div{display:flex;align-items:center;gap:18px;flex-wrap:wrap}nav{padding:18px 0;justify-content:space-between}
+a{color:#1359ad;text-decoration:none;font-weight:650}a:hover{text-decoration:underline}nav>a{font-size:23px;letter-spacing:-1px;color:#102e50}
+main{margin:5vh auto}section{background:white;border:1px solid #dce5ef;border-radius:22px;box-shadow:0 10px 36px #17395909;overflow:hidden}
+.pad,aside{padding:clamp(22px,4vw,54px)}aside{background:linear-gradient(140deg,#10294e,#174c88);color:white}aside p{color:#daeaff}aside small{color:#86ebd3}
+svg{width:100%;max-height:210px;display:block;margin:18px auto}
+h1,h2{line-height:1.14;letter-spacing:-.04em;margin:12px 0}h1{font-size:clamp(30px,4vw,46px)}aside h1{font-size:clamp(36px,5vw,58px)}h2{font-size:27px}
+p,footer{color:#50657a}footer{text-align:center;padding:18px;font-size:14px}small{color:#087465;letter-spacing:2px;font-weight:bold}
+.split,.grid,.stats,article{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.grid{column-gap:22px}.grid>div:first-child{grid-column:1/-1}
+.narrow{max-width:800px;margin:auto}label{display:block;font-weight:600;margin:15px 0 6px}
+input:not([type=checkbox]),select{font:inherit;border:1px solid #9eb4c9;padding:11px;width:100%;border-radius:9px;background:white;color:inherit}
+:focus-visible{outline:3px solid #1788df;outline-offset:2px}button,.btn{display:inline-block;font:inherit;font-weight:bold;cursor:pointer;background:#155bc0;color:white;border:none;border-radius:10px;padding:12px 20px;margin:20px 10px 0 0}
+button{width:100%}aside .btn{background:#85efcf;color:#11304c}button:hover,.btn:hover{filter:brightness(.92)}nav button{background:none;color:#38506b;margin:0;padding:0}
+.stats{grid-template-columns:repeat(4,1fr);gap:14px;margin:25px 0}.stats section{padding:20px}strong{display:block;font-size:32px}.Low{color:#067057}.High,.errorlist,[role=alert]{color:#b42337}.Medium{color:#925208}
+article{grid-template-columns:1fr 1fr 2fr;gap:12px;border-top:1px solid #dde6ef;padding:20px 0}hr{border:0;border-top:1px solid #dde6ef;margin:24px 0}
+@media(max-width:740px){.split,.grid,article{grid-template-columns:100%}.stats{grid-template-columns:1fr 1fr}nav,nav div{gap:12px;font-size:14px}aside svg{display:none}main{margin:22px auto}}
 
-<body class="bg-slate-50 min-h-screen flex flex-col">
-
-    <nav class="bg-blue-800 text-white shadow-md">
-        <div class="max-w-7xl mx-auto px-6 py-5 flex flex-wrap justify-between items-center">
-
-            <a href="{% url 'home' %}" class="text-2xl font-bold">
-                EduGuard AI
-            </a>
-
-            <div class="flex gap-6">
-                <a href="{% url 'admin:index' %}">Staff Admin</a>
-                <a href="{% url 'home' %}" class="hover:text-blue-200">Home</a>
-                <a href="{% url 'predict' %}" class="hover:text-blue-200">Predict</a>
-                <a href="{% url 'dashboard' %}" class="hover:text-blue-200">Dashboard</a>
-            </div>
-
-        </div>
-    </nav>
-
-    <main class="flex-grow">
-        {% block content %}
-        {% endblock %}
-    </main>
-
-    <footer class="bg-blue-950 text-white text-center py-5 mt-10">
-        <p>EduGuard AI | Student Dropout Early Warning System</p>
-        <p class="text-sm text-blue-200 mt-2">
-            Machine Learning & Django Project
-        </p>
-    </footer>
-
-</body>
-</html>
+body{background:#f4f7fb;min-height:100vh;display:flex;flex-direction:column}
+main{flex:1;margin:clamp(22px,4vw,46px) auto}
+.skip{position:absolute;top:-100px}.skip:focus{top:0;background:white;padding:12px;z-index:2}
+.brand,.profile,.score{display:flex;align-items:center;gap:12px}
+.brand:hover{text-decoration:none}
+.student{display:block;width:44px;height:44px;margin:0;flex:none}
+nav div a{color:#3d546c;font-size:15px}
+nav a[aria-current]{color:#1156bd;text-decoration:underline;text-underline-offset:7px}
+nav .signin{background:#123967;color:white;padding:10px 17px;border-radius:10px}
+.hero{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:5%;padding:clamp(26px,5vw,64px);background:radial-gradient(circle at 93% 10%,#166b82,transparent 50%),#102e54;color:white}
+.hero small{color:#8de4db;font-size:12px;letter-spacing:1.6px}
+.hero h1{font-size:clamp(36px,4.6vw,61px);line-height:1.08;margin:22px 0}
+.hero h1 span{color:#82ead3}
+.hero>div>p{color:#d0dfef;font-size:17px;max-width:420px}
+.hero .btn{background:#83ebd3;color:#0c3047}
+.secondary{color:white;display:inline-block;margin:14px 0}
+.preview{background:white;color:#152e4b;padding:clamp(18px,3vw,32px);border-radius:20px;box-shadow:0 20px 38px #06183640}
+.profile{font-size:14px;color:#53667d}.profile b{font-size:17px;color:#152e4b}
+.profile span,.score b{margin-left:auto;border-radius:30px;background:#eff4fa;padding:5px 12px;font-size:13px}
+.score b,.note{background:#e5f8f2;color:#086455}
+.meter{height:10px;background:linear-gradient(to right,#118779 18.5%,#e2ebf2 18.5%);border-radius:10px;margin:10px 0}
+.hero .preview p{color:#52637a;font-size:14px;margin:0 0 22px}
+.note{font-size:14px;padding:13px;border-radius:10px}
+.steps-title{margin:36px 0 18px}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.steps section{padding:26px;color:#50657a}.steps h3{margin:12px 0 6px;color:#102e54;letter-spacing:-.025em}
+footer{border-top:1px solid #dae3ed}
+@media(max-width:850px){
+.hero,.steps{grid-template-columns:100%;gap:18px}
+.hero>div>p{max-width:none}.hero .btn{margin-top:8px}
+nav div{justify-content:space-between;width:100%}
+.profile{flex-wrap:wrap}.profile span{padding:4px 7px}
+.steps section{padding:19px}.brand{font-size:21px}
+}
+.welcome .student{width:145px;height:145px;margin:30px auto 0}@media(max-width:740px){.welcome .student{display:none}}
+</style></head>
+<body><a class="skip" href="#main">Skip to content</a><header><nav aria-label="Main"><a class="brand" href="/">{% include 'student.html' %} EduGuard AI</a><div><a {% if request.resolver_match.url_name == "predict" %}aria-current="page"{% endif %} href="/predict/">Predict</a><a {% if request.resolver_match.url_name == "dashboard" %}aria-current="page"{% endif %} href="/dashboard/">Dashboard</a>
+{% if user.is_staff %}<a href="/admin/">Admin</a><form method="post" action="/admin/logout/">{% csrf_token %}<input type="hidden" name="next" value="/"><button>Sign out</button></form>{% elif request.resolver_match.url_name != 'login' %}<a class="signin" href="/admin/login/?next=/dashboard/">Staff sign in</a>{% endif %}</div></nav></header>
+<main id="main">{% block content %}{% endblock %}</main><footer>EduGuard AI · Student support and early warning</footer></body></html>
