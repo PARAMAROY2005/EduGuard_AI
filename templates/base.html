@@ -54,6 +54,12 @@ nav div{justify-content:space-between;width:100%}
 .steps section{padding:19px}.brand{font-size:21px}
 }
 .welcome .student{width:145px;height:145px;margin:30px auto 0}@media(max-width:740px){.welcome .student{display:none}}
+textarea{font:inherit;width:100%;border:1px solid #9eb4c9;border-radius:9px;padding:12px}
+.family section{padding:24px;margin-bottom:18px;border-radius:16px}
+.family dd{margin:0 0 14px;white-space:pre-wrap}.family dt{font-weight:bold;color:#50657a}
+.family .grid>div:first-child{grid-column:auto}.family .grid{gap:20px}
+.family .priority{border-left:6px solid #b42337}.family .btn{margin-bottom:12px}
+.family .call{background:#086455}.family .log{white-space:pre-wrap}
 </style></head>
 <body><a class="skip" href="#main">Skip to content</a><header><nav aria-label="Main"><a class="brand" href="/">{% include 'student.html' %} EduGuard AI</a><div><a {% if request.resolver_match.url_name == "predict" %}aria-current="page"{% endif %} href="/predict/">Predict</a><a {% if request.resolver_match.url_name == "dashboard" %}aria-current="page"{% endif %} href="/dashboard/">Dashboard</a>
 {% if user.is_staff %}<a href="/admin/">Admin</a><form method="post" action="/admin/logout/">{% csrf_token %}<input type="hidden" name="next" value="/"><button>Sign out</button></form>{% elif request.resolver_match.url_name != 'login' %}<a class="signin" href="/admin/login/?next=/dashboard/">Staff sign in</a>{% endif %}</div></nav></header>

@@ -120,3 +120,65 @@ def dashboard(request):
     }
 
     return render(request, "dashboard.html", context)
+from django.core.exceptions import PermissionDenied
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
+from django.db import transaction
+from django.http import Http404
+from .forms import GuardianForm, LinkForm, FeedbackForm
+
+
+@never_cache
+@staff_member_required
+@require_http_methods(["GET", "POST"])
+def guardian(request, pk, action="detail"):
+    user = request.user
+    if not user.has_perm("predictor.view_guardian"):
+        raise PermissionDenied
+    r = get_object_or_404(Prediction.objects.select_related("guardian"), pk=pk)
+    g = r.guardian
+    data = request.POST if request.method == "POST" else None
+    context = {"r": r, "g": g, "action": action}
+    if action in ("new", "edit", "link", "unlink"):
+        if bool(g) != (action in ("edit", "unlink")):
+            return redirect("guardian", pk=pk)
+        required = "add_guardian" if action == "new" else "change_guardian"
+        if not user.has_perm("predictor." + required):
+            raise PermissionDenied
+        if action == "unlink":
+            if data is not None:
+                if data.get("original") == str(g.pk):
+                    Prediction.objects.filter(pk=pk, guardian=g).update(guardian=None)
+                return redirect("guardian", pk=pk)
+        else:
+            form = LinkForm(data) if action == "link" else GuardianForm(data, instance=g)
+            if action == "edit":
+                form.fields["student_id"].disabled = True
+            if form.is_valid():
+                with transaction.atomic():
+                    profile = form.cleaned_data["guardian"] if action == "link" else form.save()
+                    if not g and not Prediction.objects.filter(pk=pk,guardian=None).update(guardian=profile):
+                        transaction.set_rollback(True)
+                return redirect("guardian", pk=pk)
+            context["form"] = form
+    elif action == "detail":
+        if data is not None and (not g or not user.has_perm("predictor.add_feedback")):
+            raise PermissionDenied
+        if g and user.has_perm("predictor.add_feedback"):
+            form = FeedbackForm(data)
+            if form.is_valid():
+                if data.get("original") != str(g.pk):
+                    form.add_error(None, "The contact changed. Reload the page before saving.")
+                else:
+                    note = form.save(commit=False)
+                    note.author = user
+                    note.prediction = r
+                    note.save()
+                    return redirect("guardian", pk=pk)
+            context["feedback_form"] = form
+        if user.has_perm("predictor.view_feedback"):
+            context["entries"] = r.feedback.select_related("author")
+    else:
+        raise Http404
+    return render(request, "guardian.html", context)
+
