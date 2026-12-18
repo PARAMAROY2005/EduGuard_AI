@@ -1,5 +1,11 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="pad narrow"><small>FIRST SEMESTER</small><h1>Student prediction</h1><p>All fields are required. Use a student ID where possible.</p>
-<form method="post">{% csrf_token %}<div class="grid">{% for field in form %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div><button>Predict dropout risk →</button></form></section>
+<form method="post">{% csrf_token %}<div class="grid">{% for field in form %}<div>{% if field.name == "student_name" and students %}
+<label for="student_lookup">Student ID</label>
+<input id="student_lookup" list="roster" name="student_name" required maxlength="100" autocomplete="off" value="{{ field.value|default_if_none:'' }}" placeholder="Choose a student ID or search by name">
+<datalist id="roster">{% for s in students %}<option value="{{ s.student_id }}">{{ s.student }}</option>{% endfor %}</datalist>
+<a href="/students/">Browse student directory</a>
+<label><input type="checkbox" name="unregistered"> Allow a prediction without a matching ID</label>
+{% else %}{{ field.label_tag }}{{ field }}{% endif %}{{ field.errors }}</div>{% endfor %}</div><button>Predict dropout risk →</button></form></section>
 {% endblock %}

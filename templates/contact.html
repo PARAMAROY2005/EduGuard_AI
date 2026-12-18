@@ -1,0 +1,8 @@
+<div class="grid"><section><small>STUDENT DETAILS</small><h2>{{ g.student }}</h2>
+<dl><dt>Student ID</dt><dd>{{ g.student_id }}</dd><dt>Student address</dt><dd>{{ g.student_address|default:"—" }}</dd>{% if g.residence == "hostel" %}<dt>Hostel address</dt><dd>{{ g.hostel_address|default:"—" }}</dd>{% endif %}<dt>Residence</dt><dd>{{ g.get_residence_display }}</dd>
+<dt>Father</dt><dd>{{ g.father|default:"—" }}</dd><dt>Mother</dt><dd>{{ g.mother|default:"—" }}</dd>
+<dt>Siblings</dt><dd>{{ g.siblings|default_if_none:"—" }}</dd><dt>Annual family income (₹)</dt><dd>{{ g.income|default_if_none:"—" }}</dd></dl></section>
+<section><small>GUARDIAN DETAILS</small><h2>{{ g.name }}</h2>
+<dl><dt>Relationship</dt><dd>{{ g.relationship }}</dd><dt>Phone</dt><dd>{{ g.phone }}</dd><dt>Address</dt><dd>{{ g.address|default:"—" }}</dd></dl>
+{% if g.demo %}<p>Fictional record. Calls and messages are disabled.</p><button disabled style="background:#56687a">Call guardian (demo)</button>{% elif g.contact_allowed %}<a class="btn call" href="tel:{{ g.phone }}">Call guardian</a><a class="btn" href="sms:{{ g.phone }}">Message guardian</a><p>Confirm the contact in your phone or messaging app.</p>{% else %}<p>Calling is unavailable until contact is authorised.</p>{% endif %}
+</section></div>

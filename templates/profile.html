@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block content %}<div class="family narrow"><a href="/students/">← Students</a>
+<h1>{{ g.student_id }}</h1>{% include "contact.html" %}
+<a href="/predict/?student={{ g.student_id|urlencode }}" class="btn">Predict for {{ g.student }}</a></div>{% endblock %}

@@ -3,7 +3,7 @@
 <small>STAFF OVERVIEW</small><h1>Student risk dashboard</h1>
 <div class="stats"><section>Total<strong>{{ total }}</strong></section><section>High risk<strong class="High">{{ high }}</strong></section><section>Medium risk<strong class="Medium">{{ medium }}</strong></section><section>Low risk<strong class="Low">{{ low }}</strong></section></div>
 <section class="pad"><h2>Prediction history</h2><p>Low under 30% · Medium 30% to under 70% · High 70% and above</p>
-{% for r in records %}<article><div><a href="{% url 'result' r.pk %}">{{ r.student_name }}</a><br>{{ r.created_at|date:"d M Y, H:i" }}</div><b class="{{ r.risk }}">{{ r.probability|floatformat:2 }}% · {{ r.risk }}</b><div>{{ r.recommendation }}{% if perms.predictor.view_guardian %}<br><a href="{% url 'guardian' r.pk %}">{% if r.guardian_id %}Guardian and feedback{% else %}Add or link guardian{% endif %}</a>{% endif %}</div></article>{% empty %}<p>No predictions yet.</p>{% endfor %}
+{% for r in records %}<article><div><a href="{% url 'result' r.pk %}">{{ r.student_name }}</a><br>{{ r.created_at|date:"d M Y, H:i" }}</div><b class="{{ r.risk }}">{{ r.probability|floatformat:2 }}% · {{ r.risk }}</b><div>{{ r.recommendation }}{% if perms.predictor.view_guardian %}<br><a href="{% url 'guardian' r.pk %}">{% if r.guardian_id %}Guardian and feedback{% else %}Find guardian{% endif %}</a>{% endif %}</div></article>{% empty %}<p>No predictions yet.</p>{% endfor %}
 {% if records.has_previous %}<a href="?page={{ records.previous_page_number }}">← Previous</a>{% endif %} {% if records.has_next %}<a href="?page={{ records.next_page_number }}">Next →</a>{% endif %}
 <a class="btn" href="/predict/">New prediction →</a></section>
 {% endblock %}

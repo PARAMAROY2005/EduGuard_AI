@@ -3,6 +3,9 @@
 <section class="pad narrow"><small>PREDICTION RESULT</small><h1>{{ r.student_name }}</h1><p>Estimated dropout probability</p><strong class="{{ r.risk }}">{{ r.probability|floatformat:2 }}% · {{ r.risk }} risk</strong><hr><h2>Suggested follow-up</h2><p>{{ r.recommendation }}</p><p>Discuss the student’s circumstances before deciding what support to offer.</p>{% if perms.predictor.view_guardian %}
 <hr><h2>Guardian and feedback</h2>
 {% if r.risk == 'High' %}<p class="High">Priority review. Check the student’s situation and contact permissions before calling.</p>{% endif %}
-<a class="btn" href="{% url 'guardian' r.pk %}">{% if r.guardian_id %}View guardian details{% else %}Add or link guardian{% endif %}</a>
+{% if r.guardian_id %}
+<div class="family">{% include "contact.html" with g=r.guardian %}</div>
+<a class="btn" href="{% url 'guardian' r.pk %}">Feedback and follow-up</a>
+{% else %}<a class="btn" href="/students/">Find student</a>{% endif %}
 {% endif %}<a class="btn" href="/dashboard/">View dashboard →</a> <a href="/predict/">New prediction</a></section>
 {% endblock %}

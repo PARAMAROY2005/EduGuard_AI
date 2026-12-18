@@ -56,8 +56,3 @@ class FeedbackForm(forms.ModelForm):
         fields = ["outcome", "notes", "follow_up"]
         widgets = {"follow_up": forms.DateInput(attrs={"type": "date"}),
                    "notes": forms.Textarea(attrs={"rows": 3})}
-
-
-class LinkForm(forms.Form):
-    guardian = forms.ModelChoiceField(queryset=Guardian.objects.order_by("student_id"),
-                                      label="Existing student and guardian")

@@ -10,36 +10,11 @@
 {% if r.risk == "High" %}<b class="High">Priority review</b>{% endif %}
 <p>{{ r.recommendation }}</p>
 </section>
-{% if action != "detail" %}
-<section>
-{% if action == "unlink" %}
-<h2>Unlink {{ g }}?</h2><p>This removes the contact from this prediction only. Feedback stays with the prediction.</p>
-<form method="post">{% csrf_token %}<input type="hidden" name="original" value="{{ g.pk }}"><button>Confirm unlink</button></form>
-{% else %}
-<h2>{% if action == "link" %}Link an existing student{% elif action == "edit" %}Edit guardian record{% else %}New guardian record{% endif %}</h2>
-<p>Confirm the student ID against the prediction before saving. Changes apply to all predictions linked to this student. Only record details you are authorised to keep.</p>
-<form method="post">{% csrf_token %}{{ form.non_field_errors }}
-<div class="grid">{% for f in form %}<div>{{ f.label_tag }}{{ f }}{{ f.errors }}{% if not f.field.required and f.name != "contact_allowed" %}<small>Optional</small>{% endif %}</div>{% endfor %}</div>
-<button>Save and view details</button></form>
-{% endif %}
-<a href="{% url 'guardian' r.pk %}">Cancel</a></section>
-{% elif not g %}
-<section><small>STEP 2 · GUARDIAN DETAILS</small><h2>No guardian linked</h2>
-{% if perms.predictor.add_guardian %}<a class="btn" href="{% url 'guardian_action' r.pk 'new' %}">Add guardian</a>{% endif %}
-{% if perms.predictor.change_guardian %}<a class="btn" href="{% url 'guardian_action' r.pk 'link' %}">Link existing student</a>{% endif %}</section>
-{% else %}
-<div class="grid"><section><small>STEP 2 · STUDENT</small><h2>{{ g.student }}</h2>
-<dl><dt>Student ID</dt><dd>{{ g.student_id }}</dd><dt>Residence</dt><dd>{{ g.get_residence_display }}</dd>
-<dt>Father</dt><dd>{{ g.father|default:"—" }}</dd><dt>Mother</dt><dd>{{ g.mother|default:"—" }}</dd>
-<dt>Siblings</dt><dd>{{ g.siblings|default_if_none:"—" }}</dd><dt>Annual family income (₹)</dt><dd>{{ g.income|default_if_none:"—" }}</dd></dl></section>
-<section><small>STEP 3 · GUARDIAN</small><h2>{{ g.name }}</h2>
-<dl><dt>Relationship</dt><dd>{{ g.relationship }}</dd><dt>Phone</dt><dd>{{ g.phone }}</dd><dt>Address</dt><dd>{{ g.address|default:"—" }}</dd></dl>
-{% if g.contact_allowed %}<a class="btn call" href="tel:{{ g.phone }}">Call guardian</a><p>Opens your dialler. Confirm the contact before calling.</p>{% else %}<p>Calling is unavailable until contact is authorised.</p>{% endif %}
-{% if perms.predictor.change_guardian %}<a href="{% url 'guardian_action' r.pk 'edit' %}">Edit details</a> · <a href="{% url 'guardian_action' r.pk 'unlink' %}">Unlink</a>{% endif %}</section></div>
+{% if g %}{% include "contact.html" %}
+{% else %}<section><h2>No matching student ID</h2><p>This prediction has no linked contact. Use the student directory to look up the verified record.</p><a href="/students/">Find student</a></section>{% endif %}
 {% if feedback_form %}<section><small>STEP 4 · FOLLOW-UP</small><h2>Record feedback</h2>
 <form method="post">{% csrf_token %}<input type="hidden" name="original" value="{{ g.pk }}">{{ feedback_form.as_p }}<button>Save feedback</button></form></section>{% endif %}
-{% endif %}
-{% if perms.predictor.view_feedback and action == "detail" %}<section><h2>Feedback history</h2>
+{% if perms.predictor.view_feedback %}<section><h2>Feedback history</h2>
 {% for e in entries %}<hr><b>{{ e.get_outcome_display }}</b><p>{{ e.created|date:"d M Y, H:i" }} · {{ e.author|default:"Former staff" }}</p><div class="log">{{ e.notes }}</div>{% if e.follow_up %}<p>Next review {{ e.follow_up|date:"d M Y" }}</p>{% endif %}{% empty %}<p>No feedback yet for this prediction.</p>{% endfor %}</section>{% endif %}
 <a href="/dashboard/">Back to dashboard</a></div>
 {% endblock %}

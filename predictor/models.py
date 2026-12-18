@@ -12,6 +12,9 @@ class Prediction(models.Model):
     def __str__(self):
         return self.student_name
 class Guardian(models.Model):
+    student_address = models.TextField(max_length=500, blank=True)
+    hostel_address = models.TextField(max_length=500, blank=True)
+    demo = models.BooleanField(default=False, editable=False)
     student_id = models.CharField("Student ID", unique=True, max_length=40)
     student = models.CharField("Student name", max_length=100)
     residence = models.CharField(max_length=12, choices=[

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<small>STUDENT DIRECTORY</small><h1>Students and guardians</h1>
+<p>Select a student to see the guardian contact or start a prediction. DEMO records contain fictional details.</p>
+<section class="pad"><form method="get"><label for="q">Find by student ID or name</label><input type="search" name="q" id="q" value="{{ q }}" maxlength="100"><button>Search</button></form>
+{% if q %}<a href="/students/">Clear search</a>{% endif %}
+{% for g in students %}<article><b>{{ g.student_id }}</b><a href="{% url 'profile' g.pk %}">{{ g.student }}</a><div><a href="{% url 'profile' g.pk %}">Guardian details</a> &nbsp; <a href="/predict/?student={{ g.student_id|urlencode }}">Predict</a></div></article>{% empty %}<p>No matching records.</p>{% endfor %}
+{% if students.has_previous %}<a href="?q={{ q|urlencode }}&amp;page={{ students.previous_page_number }}">Previous</a>{% endif %}
+Page {{ students.number }} of {{ students.paginator.num_pages }}
+{% if students.has_next %}<a href="?q={{ q|urlencode }}&amp;page={{ students.next_page_number }}">Next</a>{% endif %}</section>
+{% endblock %}
