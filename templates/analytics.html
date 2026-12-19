@@ -14,6 +14,9 @@
 .ring{width:148px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;margin:15px auto}
 .ring b{background:white;border-radius:50%;width:73%;aspect-ratio:1;display:grid;place-content:center;text-align:center;font-size:22px}
 .ring em{font:13px system-ui;color:#50657a}
+#importance .track{position:relative}
+#importance .track::after{content:"";position:absolute;top:0;bottom:0;left:var(--zero);width:1px;background:#132e49}
+#importance .track i{position:absolute;border-radius:0}
 .insights .months{display:flex;gap:4px;height:225px;align-items:end;margin:15px 0}
 .months button{display:flex;align-items:center;flex-direction:column;justify-content:end;height:100%;font-size:11px;min-width:0;padding:4px 0}
 .months i{display:block;width:75%;max-width:44px}
@@ -55,7 +58,7 @@
 <circle id="point" r="6" fill="#155bc0" stroke="white" stroke-width="2"/>
 <g font-size="11" fill="#50657a" text-anchor="middle"><text x="48" y="195">0</text><text x="193" y="195">0.5</text><text x="338" y="195">1</text><text x="193" y="216">False positive rate</text><text x="33" y="182">0</text><text x="33" y="99">0.5</text><text x="33" y="15">1</text><text transform="translate(12 95) rotate(-90)">True positive rate</text></g>
 </svg><label for="slider">Explore curve points</label><input type="range" min="0" id="slider"><output id="rates"></output></section>
-<section><h2>Feature importance</h2><p>Average decrease in test AUC after shuffling each feature 30 times. Unit counts refer to the first semester.</p><div id="importance"></div></section>
+<section><h2>Feature importance</h2><p>Average decrease in test AUC after shuffling each feature 30 times. Unit counts refer to the first semester. Bars use a square-root scale to show small differences. Negative values extend left of the zero line.</p><div id="importance"></div></section>
 <section><h2>Grades and dropout</h2><p>Observed dropouts within each first-semester grade group. Only students with known outcomes are included.</p><div id="grades"></div></section>
 </div>
 {{ report|json_script:"evaluation" }}
@@ -79,7 +82,10 @@ function interactive(root,items,initial){
   });
   root.parentNode.append(output);
 }
-function bars(id,rows,ring=false){
+function standardTrack(share,color){
+  return '<i class="track"><i style="width:'+Math.max(0,100*share)+'%;background:'+color+'"></i></i>';
+}
+function bars(id,rows,ring=false,track=standardTrack){
   const root=el(id);
   root.replaceChildren();
   const body=document.createElement('div');
@@ -102,7 +108,7 @@ function bars(id,rows,ring=false){
     body.onmouseleave=()=>circle.innerHTML='<b>'+ring+'<em>records</em></b>';
   }
   interactive(body,rows.map(([name,share,value,color,detail])=>[
-    '<span>'+value+'</span>'+name+'<i class="track"><i style="width:'+Math.max(0,100*share)+'%;background:'+color+'"></i></i>',detail]),rows[0][4]);
+    '<span>'+value+'</span>'+name+track(share,color),detail]),rows[0][4]);
   [...body.children].forEach((button,i)=>button.dataset.label=rows[i][0]);
 }
 function counts(id,names,values,colors){
@@ -143,7 +149,21 @@ bars('accuracy',report.accuracy.map((v,i)=>{
   return [name,v,pct(v),i===2?palette[0]:blue,name+' · '+Math.round(v*total)+' of '+total+' correct'];
 }));
 const names=['Admission grade','Age at enrollment','Tuition payments current','Scholarship','Debtor status','Units enrolled','Units passed','First-semester grade'];
-bars('importance',report.importance.map((v,i)=>[names[i],v/Math.max(...report.importance),v.toFixed(4),palette[0],names[i]+' · AUC decrease '+v.toFixed(5)]).sort((a,b)=>b[1]-a[1]));
+// Share a zero line across features, including all-zero and single-sign datasets.
+const negativeExtent=Math.sqrt(Math.abs(Math.min(0,...report.importance)));
+const positiveExtent=Math.sqrt(Math.max(0,...report.importance));
+const zero=100*Math.min(.92,Math.max(.08,negativeExtent/(negativeExtent+positiveExtent||1)));
+const scale=negativeExtent+positiveExtent ? Math.min(zero/negativeExtent,(100-zero)/positiveExtent) : 0;
+function importanceTrack(value,color){
+  const width=Math.sqrt(Math.abs(value))*scale;
+  const left=value<0?zero-width:zero;
+  return '<i class="track" style="--zero:'+zero+'%"><i style="left:'+left+'%;width:'+width+'%;background:'+color+'"></i></i>';
+}
+const ranked=report.importance.map((value,i)=>[
+  names[i],value,value.toFixed(5),value<0?'#b42337':palette[0],
+  names[i]+' · AUC '+(value<0?'increased':'decreased')+' by '+Math.abs(value).toFixed(5)+' after shuffling'
+]).sort((a,b)=>b[1]-a[1]);
+bars('importance',ranked,false,importanceTrack);
 el('auc').textContent=report.auc.toFixed(3);
 const points=report.roc.map(([x,y])=>[48+x*290,180-y*170]);
 el('curve').setAttribute('d','M'+points.join(' L'));
