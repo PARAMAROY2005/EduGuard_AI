@@ -41,6 +41,6 @@ See [deployment instructions](DEPLOYMENT.md).
 
 Staff can open /analytics/ from the navigation bar. The period filter covers calendar months including the current month. Reload the page to include newly saved assessments. Each assessment counts once, even if the student has earlier records. Only aggregate counts reach the charts.
 
-The model evaluation section uses predictor/evaluation.json. To refresh this snapshot after changing the dataset, run python ml/evaluate_analytics.py with the pinned requirements. This repeats the training split without overwriting the deployed model. Keep the features and training parameters aligned with ml/train_model.py. The graphs directory contains standalone PNGs for reports.
+The history filter covers 1, 3, 6 or 12 calendar months. The eight comparison charts use data/data.csv and include only students who graduated or dropped out. Each rate is the number of dropouts divided by the group size. Reload the app after replacing the CSV to refresh the cached aggregates. The graphs directory contains standalone PNGs for reports.
 
 No database changes or external chart services are required for this feature.

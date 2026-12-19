@@ -14,60 +14,47 @@
 .ring{width:148px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;margin:15px auto}
 .ring b{background:white;border-radius:50%;width:73%;aspect-ratio:1;display:grid;place-content:center;text-align:center;font-size:22px}
 .ring em{font:13px system-ui;color:#50657a}
-#importance .track{position:relative}
-#importance .track::after{content:"";position:absolute;top:0;bottom:0;left:var(--zero);width:1px;background:#132e49}
-#importance .track i{position:absolute;border-radius:0}
+.relationships .track{position:relative}
+.relationships .track::after{content:"";position:absolute;top:0;bottom:0;left:var(--overall);width:2px;background:#102e54;box-shadow:0 0 0 1px white}
+.relationships button:focus{background:#eff5fa}
+.relationships button span{color:#1359ad}
+.relationships output{border-left:3px solid #087968}
+.relationships h2{margin-bottom:18px}
 .insights .months{display:flex;gap:4px;height:225px;align-items:end;margin:15px 0}
 .months button{display:flex;align-items:center;flex-direction:column;justify-content:end;height:100%;font-size:11px;min-width:0;padding:4px 0}
 .months i{display:block;width:75%;max-width:44px}
-.insights .cells{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.cells button{background:#e1f6ef;color:#07584f;text-align:center;padding:14px 5px}
-.cells button:nth-child(2),.cells button:nth-child(3){background:#ffebea;color:#96233a}
 .controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:24px 0 14px}
 .controls select{width:auto;padding:7px 12px;font-size:14px}
 .controls label{margin:0;font-size:14px}
-.insights input[type=range]{padding:0;accent-color:#087465}
-.insights svg{max-height:235px;margin:4px auto}
 @media(max-width:760px){.insights{grid-template-columns:100%}}
 </style>
 {% endblock %}
 {% block content %}
 <small>STAFF OVERVIEW</small>
 <h1>Analytics &amp; Insights</h1>
-<p>Explore saved predictions and compare them with the model’s test results.</p>
+<p>Review saved predictions by month and explore how dropout rates vary across student groups.</p>
 <noscript>Enable JavaScript to explore the interactive charts.</noscript>
 <div class="controls"><h2>Prediction history</h2><label>Period &nbsp;
-<select id="period"><option value="3">Last 3 months</option><option value="6" selected>Last 6 months</option><option value="12">Last 12 months</option></select></label></div>
+<select id="period"><option value="1">Last 1 month</option><option value="3">Last 3 months</option><option value="6" selected>Last 6 months</option><option value="12">Last 1 year</option></select></label></div>
 <div class="insights">
 <section><h2>Risk distribution</h2><p id="summary"></p><div id="live"></div></section>
 <section><h2>Monthly predictions</h2><p>Choose a month to see its risk breakdown.</p><div id="trend"></div></section>
 </div>
-<div class="controls"><h2>Dataset &amp; model evaluation</h2><label>Show &nbsp;
-<select id="display"><option value="percent">Percentages</option><option value="count">Counts</option></select></label></div>
-<p>Original dataset · Logistic regression · {{ report.train }} training records and {{ report.test }} test records. These results stay fixed as staff add predictions.</p>
-<div class="insights">
-<section><h2>Student outcomes</h2><p>All records, including students still enrolled.</p><div id="outcomes"></div></section>
-<section><h2>Test set risk</h2><p>Low under 30% · Medium 30% to under 70% · High 70% and above</p><div id="risk"></div></section>
-<section><h2>Accuracy</h2><p>The baseline predicts graduation for every test record.</p><div id="accuracy"></div></section>
-<section><h2>Confusion matrix</h2><p>Rows show actual outcomes. Columns show predictions at a 50% threshold. Percentages are per row.</p><div id="matrix"></div></section>
-<section><h2>ROC curve</h2><p>Area under the curve &nbsp; <b id="auc"></b> · Dashed line shows chance.</p>
-<svg viewBox="0 0 360 222" role="img" aria-label="True positive rate versus false positive rate">
-<g stroke="#dbe4ed"><path d="M48 10V180H338 M48 95H338 M48 10H338 M193 10V180 M338 10V180"/></g>
-<path d="M48 180L338 10" stroke="#8196aa" stroke-dasharray="5 5"/>
-<path id="curve" stroke="#087465" stroke-width="3" fill="none"/>
-<circle id="point" r="6" fill="#155bc0" stroke="white" stroke-width="2"/>
-<g font-size="11" fill="#50657a" text-anchor="middle"><text x="48" y="195">0</text><text x="193" y="195">0.5</text><text x="338" y="195">1</text><text x="193" y="216">False positive rate</text><text x="33" y="182">0</text><text x="33" y="99">0.5</text><text x="33" y="15">1</text><text transform="translate(12 95) rotate(-90)">True positive rate</text></g>
-</svg><label for="slider">Explore curve points</label><input type="range" min="0" id="slider"><output id="rates"></output></section>
-<section><h2>Feature importance</h2><p>Average decrease in test AUC after shuffling each feature 30 times. Unit counts refer to the first semester. Bars use a square-root scale to show small differences. Negative values extend left of the zero line.</p><div id="importance"></div></section>
-<section><h2>Grades and dropout</h2><p>Observed dropouts within each first-semester grade group. Only students with known outcomes are included.</p><div id="grades"></div></section>
+<h2 class="steps-title">Dropout rates by student characteristics</h2>
+<p id="baseline"></p>
+<p>Each bar shows the percentage of students in that group who dropped out. The vertical mark shows the overall rate. Select a bar to see counts. Subject counts refer to the first semester.</p>
+<div class="insights relationships" id="relationships">
+{% for chart in report.charts %}
+<section><h2>{{ chart.title }}</h2><div id="group-{{ forloop.counter0 }}"></div></section>
+{% endfor %}
 </div>
-{{ report|json_script:"evaluation" }}
+{{ report|json_script:"groups" }}
 {{ months|json_script:"history-data" }}
 {{ totals|json_script:"all-time" }}
 <script>
 (()=>{
 const el=id=>document.getElementById(id), data=id=>JSON.parse(el(id).textContent);
-const report=data('evaluation'), months=data('history-data'), levels=['Low','Medium','High'];
+const report=data('groups'), months=data('history-data'), levels=['Low','Medium','High'];
 const palette=['#087968','#db9226','#bd3549'], blue='#175eb4';
 const sum=a=>a.reduce((v,n)=>v+n,0), pct=x=>(100*x).toFixed(1)+'%';
 function interactive(root,items,initial){
@@ -85,7 +72,7 @@ function interactive(root,items,initial){
 function standardTrack(share,color){
   return '<i class="track"><i style="width:'+Math.max(0,100*share)+'%;background:'+color+'"></i></i>';
 }
-function bars(id,rows,ring=false,track=standardTrack){
+function bars(id,rows,ring=false){
   const root=el(id);
   root.replaceChildren();
   const body=document.createElement('div');
@@ -108,16 +95,16 @@ function bars(id,rows,ring=false,track=standardTrack){
     body.onmouseleave=()=>circle.innerHTML='<b>'+ring+'<em>records</em></b>';
   }
   interactive(body,rows.map(([name,share,value,color,detail])=>[
-    '<span>'+value+'</span>'+name+track(share,color),detail]),rows[0][4]);
+    '<span>'+value+'</span>'+name+standardTrack(share,color),detail]),rows[0][4]);
   [...body.children].forEach((button,i)=>button.dataset.label=rows[i][0]);
 }
 function counts(id,names,values,colors){
   const total=sum(values);
   if(!total){el(id).textContent='No saved predictions in this period.';return}
-  bars(id,values.map((n,i)=>[names[i],n/total,shown(n,total),colors[i],
+  bars(id,values.map((n,i)=>[names[i],n/total,pct(n/total),colors[i],
     names[i]+' · '+n+' of '+total+' records ('+pct(n/total)+')']),total);
 }
-const shown=(n,total)=>el('display').value==='count'?n:pct(n/total);
+
 function historyCharts(){
   const selected=months.slice(-Number(el('period').value));
   const totals=levels.map((_,i)=>sum(selected.map(row=>row[1][i])));
@@ -130,51 +117,19 @@ function historyCharts(){
     sum(row)+row.slice().reverse().map((n,i)=>'<i style="height:'+n/max*75+'%;background:'+palette[2-i]+'"></i>').join('')+month.slice(0,3),
     month+' · '+levels.map((l,i)=>l+' '+row[i]).join(' / ')]),selected[0][0]+' – '+selected.at(-1)[0]+' · Current month to date');
 }
-function evaluation(){
-  counts('outcomes',['Graduated','Dropped out','Enrolled'],['Graduate','Dropout','Enrolled'].map(key=>report.outcomes[key]),[palette[0],palette[2],blue]);
-  counts('risk',levels,report.risk,palette);
-  bars('grades',report.grades.map(([n,t],i)=>[['Below 10','10 to under 12','12 to under 14','14 and above'][i],n/t,shown(n,t),blue,n+' of '+t+' dropped out ('+pct(n/t)+')']));
-  const body=document.createElement('div'); body.className='cells'; el('matrix').replaceChildren(body);
-  const labels=['Graduate','Dropout'];
-  interactive(body,report.matrix.flatMap((row,i)=>row.map((n,j)=>[
-    labels[i]+' → '+labels[j]+'<strong>'+shown(n,sum(row))+'</strong>',
-    ['Correct graduate predictions','False alarms','Missed dropouts','Correct dropout predictions'][2*i+j]+' · '+n+' of '+sum(row)])),'Select a cell to inspect the result.');
-  historyCharts();
-}
 el('period').onchange=historyCharts;
-el('display').onchange=evaluation;
-evaluation();
-bars('accuracy',report.accuracy.map((v,i)=>{
-  const name=['Baseline','Training','Test'][i], total=i===1?report.train:report.test;
-  return [name,v,pct(v),i===2?palette[0]:blue,name+' · '+Math.round(v*total)+' of '+total+' correct'];
-}));
-const names=['Admission grade','Age at enrollment','Tuition payments current','Scholarship','Debtor status','Units enrolled','Units passed','First-semester grade'];
-// Share a zero line across features, including all-zero and single-sign datasets.
-const negativeExtent=Math.sqrt(Math.abs(Math.min(0,...report.importance)));
-const positiveExtent=Math.sqrt(Math.max(0,...report.importance));
-const zero=100*Math.min(.92,Math.max(.08,negativeExtent/(negativeExtent+positiveExtent||1)));
-const scale=negativeExtent+positiveExtent ? Math.min(zero/negativeExtent,(100-zero)/positiveExtent) : 0;
-function importanceTrack(value,color){
-  const width=Math.sqrt(Math.abs(value))*scale;
-  const left=value<0?zero-width:zero;
-  return '<i class="track" style="--zero:'+zero+'%"><i style="left:'+left+'%;width:'+width+'%;background:'+color+'"></i></i>';
-}
-const ranked=report.importance.map((value,i)=>[
-  names[i],value,value.toFixed(5),value<0?'#b42337':palette[0],
-  names[i]+' · AUC '+(value<0?'increased':'decreased')+' by '+Math.abs(value).toFixed(5)+' after shuffling'
-]).sort((a,b)=>b[1]-a[1]);
-bars('importance',ranked,false,importanceTrack);
-el('auc').textContent=report.auc.toFixed(3);
-const points=report.roc.map(([x,y])=>[48+x*290,180-y*170]);
-el('curve').setAttribute('d','M'+points.join(' L'));
-const slider=el('slider');
-slider.max=points.length-1; slider.value=Math.floor(points.length/3);
-slider.oninput=()=>{
-  const [x,y]=points[slider.value], [fp,tp]=report.roc[slider.value];
-  el('point').setAttribute('cx',x); el('point').setAttribute('cy',y);
-  el('rates').textContent='False positives '+pct(fp)+' · True positives '+pct(tp);
-};
-slider.oninput();
+historyCharts();
+const overall=report.dropped/report.total;
+const fmt=n=>n.toLocaleString('en-US');
+el('baseline').textContent=fmt(report.dropped)+' of '+fmt(report.total)+' students with known outcomes dropped out ('+pct(overall)+'). These historical rates use the full dataset regardless of the period above. They show associations, not causes.';
+el('relationships').style.setProperty('--overall',pct(overall));
+report.charts.forEach(({rows},index)=>{
+  bars('group-'+index,rows.map(([label,n,total])=>{
+    const rate=n/total;
+    const detail=label+' · '+fmt(n)+' of '+fmt(total)+' dropped out ('+pct(rate)+')';
+    return [label,rate,pct(rate),blue,detail];
+  }));
+});
 })();
 </script>
 {% endblock %}
