@@ -1,7 +1,9 @@
+from .analytics import analytics
 from django.urls import path
 from . import views
 
 urlpatterns = [
+    path("analytics/", analytics, name="analytics"),
     path("result/<int:pk>/guardian/<str:action>/", views.legacy_contact),
     path("students/", views.directory, name="directory"),
     path("students/<int:pk>/", views.profile, name="profile"),

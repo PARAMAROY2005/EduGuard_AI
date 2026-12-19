@@ -36,3 +36,11 @@ No LMS timestamps, so time decay is not implemented. Financial feature timing is
 
 ## Deployment (PythonAnywhere or equivalent persistent WSGI host)
 See [deployment instructions](DEPLOYMENT.md).
+
+## Analytics & Insights
+
+Staff can open /analytics/ from the navigation bar. The period filter covers calendar months including the current month. Reload the page to include newly saved assessments. Each assessment counts once, even if the student has earlier records. Only aggregate counts reach the charts.
+
+The model evaluation section uses predictor/evaluation.json. To refresh this snapshot after changing the dataset, run python ml/evaluate_analytics.py with the pinned requirements. This repeats the training split without overwriting the deployed model. Keep the features and training parameters aligned with ml/train_model.py. The graphs directory contains standalone PNGs for reports.
+
+No database changes or external chart services are required for this feature.

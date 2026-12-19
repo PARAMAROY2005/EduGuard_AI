@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block extra_head %}
+<style>
+.insights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.insights section{padding:clamp(18px,3vw,30px)}
+.insights h2{font-size:23px;margin-top:0}
+.insights p,.insights output{font-size:14px;color:#50657a}
+.insights output{display:block;min-height:46px;padding:10px 12px;background:#eff5fa;border-radius:10px;margin-top:14px}
+.insights button{background:none;color:inherit;font-size:14px;text-align:left;margin:0;padding:7px 4px;font-weight:600}
+.insights button:hover,.insights button:focus-visible{background:#eff5fa}
+.insights button span{float:right;font-variant-numeric:tabular-nums}
+.track{height:10px;background:#edf2f8;border-radius:6px;display:block;overflow:hidden;margin-top:5px}
+.track i{display:block;height:100%;border-radius:6px}
+.ring{width:148px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;margin:15px auto}
+.ring b{background:white;border-radius:50%;width:73%;aspect-ratio:1;display:grid;place-content:center;text-align:center;font-size:22px}
+.ring em{font:13px system-ui;color:#50657a}
+.insights .months{display:flex;gap:4px;height:225px;align-items:end;margin:15px 0}
+.months button{display:flex;align-items:center;flex-direction:column;justify-content:end;height:100%;font-size:11px;min-width:0;padding:4px 0}
+.months i{display:block;width:75%;max-width:44px}
+.insights .cells{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.cells button{background:#e1f6ef;color:#07584f;text-align:center;padding:14px 5px}
+.cells button:nth-child(2),.cells button:nth-child(3){background:#ffebea;color:#96233a}
+.controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:24px 0 14px}
+.controls select{width:auto;padding:7px 12px;font-size:14px}
+.controls label{margin:0;font-size:14px}
+.insights input[type=range]{padding:0;accent-color:#087465}
+.insights svg{max-height:235px;margin:4px auto}
+@media(max-width:760px){.insights{grid-template-columns:100%}}
+</style>
+{% endblock %}
+{% block content %}
+<small>STAFF OVERVIEW</small>
+<h1>Analytics &amp; Insights</h1>
+<p>Explore saved predictions and compare them with the model’s test results.</p>
+<noscript>Enable JavaScript to explore the interactive charts.</noscript>
+<div class="controls"><h2>Prediction history</h2><label>Period &nbsp;
+<select id="period"><option value="3">Last 3 months</option><option value="6" selected>Last 6 months</option><option value="12">Last 12 months</option></select></label></div>
+<div class="insights">
+<section><h2>Risk distribution</h2><p id="summary"></p><div id="live"></div></section>
+<section><h2>Monthly predictions</h2><p>Choose a month to see its risk breakdown.</p><div id="trend"></div></section>
+</div>
+<div class="controls"><h2>Dataset &amp; model evaluation</h2><label>Show &nbsp;
+<select id="display"><option value="percent">Percentages</option><option value="count">Counts</option></select></label></div>
+<p>Original dataset · Logistic regression · {{ report.train }} training records and {{ report.test }} test records. These results stay fixed as staff add predictions.</p>
+<div class="insights">
+<section><h2>Student outcomes</h2><p>All records, including students still enrolled.</p><div id="outcomes"></div></section>
+<section><h2>Test set risk</h2><p>Low under 30% · Medium 30% to under 70% · High 70% and above</p><div id="risk"></div></section>
+<section><h2>Accuracy</h2><p>The baseline predicts graduation for every test record.</p><div id="accuracy"></div></section>
+<section><h2>Confusion matrix</h2><p>Rows show actual outcomes. Columns show predictions at a 50% threshold. Percentages are per row.</p><div id="matrix"></div></section>
+<section><h2>ROC curve</h2><p>Area under the curve &nbsp; <b id="auc"></b> · Dashed line shows chance.</p>
+<svg viewBox="0 0 360 222" role="img" aria-label="True positive rate versus false positive rate">
+<g stroke="#dbe4ed"><path d="M48 10V180H338 M48 95H338 M48 10H338 M193 10V180 M338 10V180"/></g>
+<path d="M48 180L338 10" stroke="#8196aa" stroke-dasharray="5 5"/>
+<path id="curve" stroke="#087465" stroke-width="3" fill="none"/>
+<circle id="point" r="6" fill="#155bc0" stroke="white" stroke-width="2"/>
+<g font-size="11" fill="#50657a" text-anchor="middle"><text x="48" y="195">0</text><text x="193" y="195">0.5</text><text x="338" y="195">1</text><text x="193" y="216">False positive rate</text><text x="33" y="182">0</text><text x="33" y="99">0.5</text><text x="33" y="15">1</text><text transform="translate(12 95) rotate(-90)">True positive rate</text></g>
+</svg><label for="slider">Explore curve points</label><input type="range" min="0" id="slider"><output id="rates"></output></section>
+<section><h2>Feature importance</h2><p>Average decrease in test AUC after shuffling each feature 30 times. Unit counts refer to the first semester.</p><div id="importance"></div></section>
+<section><h2>Grades and dropout</h2><p>Observed dropouts within each first-semester grade group. Only students with known outcomes are included.</p><div id="grades"></div></section>
+</div>
+{{ report|json_script:"evaluation" }}
+{{ months|json_script:"history-data" }}
+{{ totals|json_script:"all-time" }}
+<script>
+(()=>{
+const el=id=>document.getElementById(id), data=id=>JSON.parse(el(id).textContent);
+const report=data('evaluation'), months=data('history-data'), levels=['Low','Medium','High'];
+const palette=['#087968','#db9226','#bd3549'], blue='#175eb4';
+const sum=a=>a.reduce((v,n)=>v+n,0), pct=x=>(100*x).toFixed(1)+'%';
+function interactive(root,items,initial){
+  const output=document.createElement('output');
+  output.textContent=initial;
+  items.forEach(([html,detail])=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.innerHTML=html;
+    for(const event of ['focus','mouseenter','click']) button.addEventListener(event,()=>output.textContent=detail);
+    root.append(button);
+  });
+  root.parentNode.append(output);
+}
+function bars(id,rows,ring=false){
+  const root=el(id);
+  root.replaceChildren();
+  const body=document.createElement('div');
+  root.append(body);
+  if(ring){
+    let end=0;
+    const stops=rows.map(([,share,,color])=>{
+      const start=end; end+=100*share;
+      return color+' '+start+'% '+end+'%';
+    });
+    const circle=document.createElement('div');
+    circle.className='ring';
+    circle.style.background='conic-gradient('+stops.join(',')+')';
+    circle.innerHTML='<b>'+ring+'<em>records</em></b>';
+    root.prepend(circle);
+    body.addEventListener('mouseover',event=>{
+      const button=event.target.closest('button');
+      if(button) circle.innerHTML='<b>'+button.querySelector('span').textContent+'<em>'+button.dataset.label+'</em></b>';
+    });
+    body.onmouseleave=()=>circle.innerHTML='<b>'+ring+'<em>records</em></b>';
+  }
+  interactive(body,rows.map(([name,share,value,color,detail])=>[
+    '<span>'+value+'</span>'+name+'<i class="track"><i style="width:'+Math.max(0,100*share)+'%;background:'+color+'"></i></i>',detail]),rows[0][4]);
+  [...body.children].forEach((button,i)=>button.dataset.label=rows[i][0]);
+}
+function counts(id,names,values,colors){
+  const total=sum(values);
+  if(!total){el(id).textContent='No saved predictions in this period.';return}
+  bars(id,values.map((n,i)=>[names[i],n/total,shown(n,total),colors[i],
+    names[i]+' · '+n+' of '+total+' records ('+pct(n/total)+')']),total);
+}
+const shown=(n,total)=>el('display').value==='count'?n:pct(n/total);
+function historyCharts(){
+  const selected=months.slice(-Number(el('period').value));
+  const totals=levels.map((_,i)=>sum(selected.map(row=>row[1][i])));
+  el('summary').textContent=sum(totals)+' in this period · '+sum(data('all-time'))+' all time. Repeat assessments count separately.';
+  counts('live',levels,totals,palette);
+  const root=el('trend'), body=document.createElement('div');
+  body.className='months'; root.replaceChildren(body);
+  const max=Math.max(1,...selected.map(row=>sum(row[1])));
+  interactive(body,selected.map(([month,row])=>[
+    sum(row)+row.slice().reverse().map((n,i)=>'<i style="height:'+n/max*75+'%;background:'+palette[2-i]+'"></i>').join('')+month.slice(0,3),
+    month+' · '+levels.map((l,i)=>l+' '+row[i]).join(' / ')]),selected[0][0]+' – '+selected.at(-1)[0]+' · Current month to date');
+}
+function evaluation(){
+  counts('outcomes',['Graduated','Dropped out','Enrolled'],['Graduate','Dropout','Enrolled'].map(key=>report.outcomes[key]),[palette[0],palette[2],blue]);
+  counts('risk',levels,report.risk,palette);
+  bars('grades',report.grades.map(([n,t],i)=>[['Below 10','10 to under 12','12 to under 14','14 and above'][i],n/t,shown(n,t),blue,n+' of '+t+' dropped out ('+pct(n/t)+')']));
+  const body=document.createElement('div'); body.className='cells'; el('matrix').replaceChildren(body);
+  const labels=['Graduate','Dropout'];
+  interactive(body,report.matrix.flatMap((row,i)=>row.map((n,j)=>[
+    labels[i]+' → '+labels[j]+'<strong>'+shown(n,sum(row))+'</strong>',
+    ['Correct graduate predictions','False alarms','Missed dropouts','Correct dropout predictions'][2*i+j]+' · '+n+' of '+sum(row)])),'Select a cell to inspect the result.');
+  historyCharts();
+}
+el('period').onchange=historyCharts;
+el('display').onchange=evaluation;
+evaluation();
+bars('accuracy',report.accuracy.map((v,i)=>{
+  const name=['Baseline','Training','Test'][i], total=i===1?report.train:report.test;
+  return [name,v,pct(v),i===2?palette[0]:blue,name+' · '+Math.round(v*total)+' of '+total+' correct'];
+}));
+const names=['Admission grade','Age at enrollment','Tuition payments current','Scholarship','Debtor status','Units enrolled','Units passed','First-semester grade'];
+bars('importance',report.importance.map((v,i)=>[names[i],v/Math.max(...report.importance),v.toFixed(4),palette[0],names[i]+' · AUC decrease '+v.toFixed(5)]).sort((a,b)=>b[1]-a[1]));
+el('auc').textContent=report.auc.toFixed(3);
+const points=report.roc.map(([x,y])=>[48+x*290,180-y*170]);
+el('curve').setAttribute('d','M'+points.join(' L'));
+const slider=el('slider');
+slider.max=points.length-1; slider.value=Math.floor(points.length/3);
+slider.oninput=()=>{
+  const [x,y]=points[slider.value], [fp,tp]=report.roc[slider.value];
+  el('point').setAttribute('cx',x); el('point').setAttribute('cy',y);
+  el('rates').textContent='False positives '+pct(fp)+' · True positives '+pct(tp);
+};
+slider.oninput();
+})();
+</script>
+{% endblock %}
