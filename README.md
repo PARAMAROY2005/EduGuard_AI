@@ -6,7 +6,7 @@ EduGuard AI uses Django, SQLite and logistic regression to estimate dropout risk
 
 ## Student and guardian directory
 
-The [demo folder](demo/) contains 24 fictional student and guardian profiles in SQLite and CSV formats. The setup commands below create the same records locally. Alternatively, copy the demo SQLite file to the project root as `db.sqlite3` before migration if no database exists there. Never overwrite a live database.
+The optional command `python manage.py load_students --demo` creates 24 fictional student and guardian profiles locally.
 
 Sign in as the local superuser, open **Students**, select **DEMO-001** and choose **Predict**. After you enter the academic and financial details, the result shows the matching guardian by student ID. Choose **Feedback and follow-up** to record an outcome and next review date. Demo contacts have calling and messaging disabled.
 
@@ -41,6 +41,6 @@ See [deployment instructions](DEPLOYMENT.md).
 
 Staff can open /analytics/ from the navigation bar. The period filter covers calendar months including the current month. Reload the page to include newly saved assessments. Each assessment counts once, even if the student has earlier records. Only aggregate counts reach the charts.
 
-The history filter covers 1, 3, 6 or 12 calendar months. The eight comparison charts use data/data.csv and include only students who graduated or dropped out. Each rate is the number of dropouts divided by the group size. Reload the app after replacing the CSV to refresh the cached aggregates. The graphs directory contains standalone PNGs for reports.
+The history filter covers 1, 3, 6 or 12 calendar months. The eight comparison charts use data/data.csv and include only students who graduated or dropped out. Each rate is the number of dropouts divided by the group size. Reload the app after replacing the CSV to refresh the cached aggregates.
 
 No database changes or external chart services are required for this feature.
