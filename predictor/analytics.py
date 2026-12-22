@@ -1,5 +1,4 @@
 from functools import lru_cache
-import pandas as pd
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Count
@@ -13,6 +12,7 @@ from .models import Prediction
 @lru_cache(maxsize=1)
 def dropout_groups():
     """Aggregate completed outcomes once per worker without exposing student rows."""
+    import pandas as pd
     frame = pd.read_csv(settings.BASE_DIR / "data/data.csv", sep=";").drop_duplicates().dropna()
     frame.columns = frame.columns.str.strip()
     known = frame[frame.Target.isin(["Graduate", "Dropout"])]

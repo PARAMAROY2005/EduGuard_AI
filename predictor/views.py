@@ -16,13 +16,14 @@ from django.shortcuts import render
 from django.contrib.admin.views.decorators import staff_member_required
 from django.conf import settings
 from .models import Prediction
-import pandas as pd
-import joblib
+from functools import lru_cache
 
 
-model = joblib.load(
-    settings.BASE_DIR / "models/dropout_model.pkl"
-)
+@lru_cache(maxsize=1)
+def prediction_model():
+    import joblib
+    return joblib.load(settings.BASE_DIR / "models/dropout_model.pkl")
+
 
 features = [
     "Admission grade",
@@ -62,6 +63,7 @@ def predict(request):
             values[key] for key in ("admission", "age", "fees", "scholarship", "debtor", "enrolled", "approved", "grade")
         )
 
+        import pandas as pd
         data = pd.DataFrame([[
             admission,
             age,
@@ -74,7 +76,7 @@ def predict(request):
         ]], columns=features)
 
         probability = round(
-            model.predict_proba(data)[0][1] * 100, 2
+            prediction_model().predict_proba(data)[0][1] * 100, 2
         )
 
         if probability >= 70:

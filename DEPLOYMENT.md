@@ -1,3 +1,6 @@
+## Updating an existing deployment
+Back up the live database first. Keep the existing secret and production settings. Set EDUGUARD_DB_PATH to the absolute path of the existing persistent database in WSGI and the management shell before migrating. Verify the file exists. Without an override production still uses the project db.sqlite3. Never replace it with a local database. Update code, migrate, collect static files, check and reload WSGI. Skip createsuperuser when an administrator exists. For a forgotten hosted password use python manage.py changepassword USERNAME in the host console. Windows launchers are for local use only.
+
 # Deployment checklist
 1. Push this clean folder to a private GitHub repository. Do not commit credentials or SQLite data.
 2. On a persistent WSGI host (e.g. PythonAnywhere), choose Python 3.13 if available, clone the repository and create a virtualenv. Install requirements.txt. Verify the host supports the exact pinned packages; do not silently downgrade scikit-learn for the saved model.

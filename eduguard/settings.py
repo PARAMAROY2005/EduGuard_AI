@@ -73,10 +73,21 @@ WSGI_APPLICATION = "eduguard.wsgi.application"
 
 # Database Configuration
 
+db_override = os.environ.get("EDUGUARD_DB_PATH")
+db_path = BASE_DIR / "db.sqlite3"
+if db_override:
+    db_path = Path(db_override).expanduser()
+    if not db_path.is_absolute():
+        raise ImproperlyConfigured("EDUGUARD_DB_PATH must be an absolute path")
+elif DEBUG and os.name == "nt" and os.environ.get("LOCALAPPDATA") and not db_path.exists():
+    # Fresh Windows downloads share one private database per Windows user.
+    db_path = Path(os.environ["LOCALAPPDATA"]) / "EduGuard" / "db.sqlite3"
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": db_path,
     }
 }
 

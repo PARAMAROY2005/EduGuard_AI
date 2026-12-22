@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block content %}
 <section class="split"><aside class="welcome"><small>STAFF PORTAL</small><h1>Welcome back</h1><p>Review first-semester results and plan student support.</p>{% include 'student.html' %}</aside>
-<form method="post" class="pad">{% csrf_token %}<h2>Staff sign in</h2><p>Use your EduGuard staff account.</p>
+<form action="{% url 'admin:login' %}" method="post" class="pad">{% csrf_token %}<h2>Staff sign in</h2><p>Enter your staff username and password. Local and hosted accounts are separate.</p>
 {% if form.errors %}<div role="alert">Sign-in failed. Check your username, password and staff access.</div>{% endif %}
 <label for="id_username">Username</label>{{ form.username }}
 <label for="id_password">Password</label>{{ form.password }}

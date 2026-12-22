@@ -45,3 +45,15 @@ class PredictionTests(TestCase):
         for invalid in (dict(approved=7), dict(grade="nan"), dict(fees=3), dict(age=0)):
             self.assertContains(self.client.post("/predict/", self.data | invalid), "Demo", status_code=400)
         self.assertFalse(Prediction.objects.exists())
+
+    def test_staff_login_round_trip(self):
+        from django.test import Client
+        client = Client(enforce_csrf_checks=True)
+        page = client.get("/dashboard/", follow=True)
+        self.assertContains(page, "Staff sign in")
+        data = dict(username="tester", password="test-only-password",
+                    csrfmiddlewaretoken=client.cookies["csrftoken"].value, next="/dashboard/")
+        self.assertContains(client.post("/admin/login/", data | {"password": "incorrect"}), "Sign-in failed")
+        self.assertRedirects(client.post("/admin/login/", data), "/dashboard/")
+        client.post("/admin/logout/", {"csrfmiddlewaretoken": client.cookies["csrftoken"].value})
+        self.assertEqual(client.get("/dashboard/").status_code, 302)
