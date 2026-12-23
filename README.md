@@ -13,9 +13,9 @@ Sign in as the local superuser, open **Students**, select **DEMO-001** and choos
 Staff need view guardian, view feedback and add feedback permissions for the full follow-up workflow. Keep live databases and private contact lists outside version control.
 
 ## Local setup (Windows PowerShell, Python 3.13)
-Double-click Start-EduGuard.cmd or run python start.py in the VS Code terminal.
+Run python start.py in the VS Code terminal.
 Keep it running and open http://127.0.0.1:8000/admin/login/?next=/dashboard/ in a browser.
-Use a listed username. Only create an administrator on first setup. To recover a local password, use Reset-Password.cmd.
+Use a listed username. Only create an administrator on first setup. To recover a local password, run python start.py --reset.
 On a new PC install dependencies first with python -m pip install -r requirements.txt using Python 3.13.
 
 Windows development uses %LOCALAPPDATA%\EduGuard\db.sqlite3 for fresh copies. An existing project db.sqlite3 takes priority. EDUGUARD_DB_PATH overrides both. Back up the displayed database privately with the server stopped. Hosted accounts are separate.
